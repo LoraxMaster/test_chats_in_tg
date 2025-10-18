@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Chats</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .page {
+            display: none;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 50px auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        input, select, button, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            background: #2980b9;
+            transform: translateY(-1px);
+        }
+
+        button.secondary {
+            background: #95a5a6;
+        }
+
+        button.secondary:hover {
+            background: #7f8c8d;
+        }
+
+        button.success {
+            background: #27ae60;
+        }
+
+        button.success:hover {
+            background: #219a52;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            border-bottom-color: #3498db;
+            color: #3498db;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .response {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 150px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        /* Стили для страницы чатов */
+        .chat-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            border-right: 2px solid #e9ecef;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-info {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+
+        .chat-list {
+            flex: 1;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .chat-item:hover {
+            background: #e9ecef;
+        }
+
+        .chat-item.active {
+            background: #3498db;
+            color: white;
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            max-width: 70%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .message.own {
+            background: #3498db;
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.other {
+            background: white;
+            border: 1px solid #e9ecef;
+        }
+
+        .message-input-container {
+            padding: 20px;
+            border-top: 1px solid #e9ecef;
+            background: white;
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 14px;
+            resize: none;
+            min-height: 50px;
+            max-height: 120px;
+            font-family: inherit;
+        }
+
+        .send-button {
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .no-chat-selected {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: #6c757d;
+            text-align: center;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        /* Telegram Mini App адаптация */
+.telegram-user-info {
+    background: linear-gradient(135deg, #0088cc, #00a2e8);
+    color: white;
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.quick-login {
+    background: linear-gradient(135deg, #27ae60, #2ecc71) !important;
+    border: 1px solid rgba(255,255,255,0.3);
+}
+
+/* Адаптация для мобильных */
+@media (max-width: 768px) {
+    .container {
+        margin: 10px auto;
+        border-radius: 0;
+        min-height: 100vh;
+    }
+
+    .chat-container {
+        height: 100vh;
+        border-radius: 0;
+    }
+
+    .content {
+        padding: 20px 15px;
+    }
+}
+
+/* Поддержка тем Telegram */
+body.tg-dark {
+    background: #1e1e1e;
+    color: #ffffff;
+}
+
+body.tg-dark .container {
+    background: #2d2d2d;
+    color: #ffffff;
+}
+
+body.tg-dark input,
+body.tg-dark textarea,
+body.tg-dark select {
+    background: #3d3d3d;
+    color: #ffffff;
+    border-color: #555;
+}
+    </style>
+</head>
+<body>
+    <!-- Страница входа -->
+    <div id="auth-page" class="page active">
+        <div class="container">
+            <div class="header">
+                <h1>🔒 Chats</h1>
+                <p>Войдите в систему</p>
+            </div>
+
+            <div class="content">
+                <h2 class="section-title">🔐 Аутентификация</h2>
+
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('register')">Регистрация</div>
+                    <div class="tab" onclick="switchTab('login')">Вход</div>
+                    <div class="tab" onclick="switchTab('code')">Вход по коду</div>
+                </div>
+
+                <!-- Регистрация -->
+                <div id="register-tab" class="tab-content active">
+                    <div class="form-group">
+                        <label>Telegram ID:</label>
+                        <input type="number" id="reg-telegram-id" placeholder="123456789" value="1000001">
+                    </div>
+                    <div class="form-group">
+                        <label>Имя пользователя:</label>
+                        <input type="text" id="reg-username" placeholder="username" value="testuser1">
+                    </div>
+                    <div class="form-group">
+                        <label>Пароль:</label>
+                        <input type="password" id="reg-password" placeholder="Пароль" value="123456">
+                    </div>
+                    <div class="form-group">
+                        <label>Подтверждение пароля:</label>
+                        <input type="password" id="reg-password-confirm" placeholder="Повторите пароль" value="123456">
+                    </div>
+                    <button onclick="register()" class="success">Зарегистрироваться</button>
+                </div>
+
+                <!-- Вход по паролю -->
+                <div id="login-tab" class="tab-content">
+                    <div class="form-group">
+                        <label>Telegram ID:</label>
+                        <input type="number" id="login-telegram-id" placeholder="123456789" value="1000001">
+                    </div>
+                    <div class="form-group">
+                        <label>Пароль:</label>
+                        <input type="password" id="login-password" placeholder="Пароль" value="123456">
+                    </div>
+                    <button onclick="login()">Войти по паролю</button>
+                </div>
+
+                <!-- Вход по коду -->
+                <div id="code-tab" class="tab-content">
+                    <div class="form-group">
+                        <label>Telegram ID:</label>
+                        <input type="number" id="code-telegram-id" placeholder="123456789" value="1000001">
+                    </div>
+                    <div class="form-group">
+                        <button onclick="sendCode()" class="secondary">Выслать код</button>
+                    </div>
+                    <div class="form-group">
+                        <label>Код из бота:</label>
+                        <input type="text" id="code" placeholder="123456">
+                    </div>
+                    <button onclick="loginWithCode()">Войти по коду</button>
+                </div>
+
+                <div class="response" id="auth-response"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница чатов -->
+    <div id="chat-page" class="page">
+        <div class="chat-container">
+            <div class="chat-header">
+                <div>
+                    <h1>💬 Chats</h1>
+                    <div id="connection-status">✅ Подключено</div>
+                </div>
+                <div>
+                    <button onclick="logout()" class="secondary">Выйти</button>
+                </div>
+            </div>
+
+            <div class="chat-content">
+                <!-- Сайдбар с чатами -->
+                <div class="sidebar">
+                    <div class="user-info" id="user-info">
+                        <!-- Информация о пользователе -->
+                    </div>
+
+                    <div class="form-group">
+                        <label>Создать чат:</label>
+                        <input type="text" id="new-chat-name" placeholder="Название чата" value="Тестовый чат">
+                        <input type="text" id="participant-ids" placeholder="ID участников" value="2" style="margin: 10px 0;">
+                        <button onclick="createChat()" class="success">Создать</button>
+                    </div>
+
+                    <label>Мои чаты:</label>
+                    <div class="chat-list" id="chat-list">
+                        <!-- Список чатов -->
+                    </div>
+                    <button onclick="loadChats()" class="secondary" style="margin-top: 10px;">Обновить</button>
+                </div>
+
+                <!-- Область чата -->
+                <div class="chat-area">
+                    <div id="chat-window" style="display: none; flex: 1; flex-direction: column;">
+                        <!-- Заголовок активного чата -->
+                        <div style="background: #3498db; color: white; padding: 15px 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <strong id="current-chat-name">Название чата</strong>
+                                    <div style="font-size: 0.8em; opacity: 0.8;" id="chat-info"></div>
+                                </div>
+                                <div>
+                                    <button onclick="toggleAutoRefresh()" id="auto-refresh-btn" class="secondary" style="padding: 5px 10px; font-size: 12px; width: auto;">
+                                        🔄 Авто: ВКЛ
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Сообщения -->
+                        <div class="messages-container" id="messages-container">
+                            <!-- История сообщений -->
+                        </div>
+
+                        <!-- Ввод сообщения -->
+                        <div class="message-input-container">
+                            <textarea
+                                id="new-message"
+                                placeholder="Введите сообщение..."
+                                class="message-input"
+                                rows="2"
+                            ></textarea>
+                            <button onclick="sendMessage()" class="send-button" title="Отправить">
+                                📤
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Пустое состояние -->
+                    <div id="no-chat-selected" class="no-chat-selected">
+                        <div style="font-size: 64px; margin-bottom: 20px;">💬</div>
+                        <h2>Выберите чат</h2>
+                        <p>Выберите чат из списка слева чтобы начать общение</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api';
+        let currentUser = null;
+        let currentChatId = null;
+        let autoRefreshEnabled = true;
+        let refreshInterval = null;
+
+        // Навигация между страницами
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        // Утилиты
+        function showResponse(elementId, data) {
+            const element = document.getElementById(elementId);
+            element.textContent = JSON.stringify(data, null, 2);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Аутентификация
+        async function register() {
+            const data = {
+                telegram_id: parseInt(document.getElementById('reg-telegram-id').value),
+                username: document.getElementById('reg-username').value,
+                password: document.getElementById('reg-password').value,
+                password_confirm: document.getElementById('reg-password-confirm').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                showResponse('auth-response', result);
+
+                if (result.success) {
+                    currentUser = {
+                        session_token: result.session_token,
+                        user_id: result.user_id,
+                        telegram_id: data.telegram_id,
+                        username: data.username
+                    };
+                    showChatPage();
+                }
+            } catch (error) {
+                showResponse('auth-response', { error: error.toString() });
+            }
+        }
+
+        async function login() {
+            const data = {
+                telegram_id: parseInt(document.getElementById('login-telegram-id').value),
+                password: document.getElementById('login-password').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                showResponse('auth-response', result);
+
+                if (result.success) {
+                    currentUser = {
+                        session_token: result.session_token,
+                        user_id: result.user_id,
+                        telegram_id: data.telegram_id
+                    };
+                    showChatPage();
+                }
+            } catch (error) {
+                showResponse('auth-response', { error: error.toString() });
+            }
+        }
+
+        async function sendCode() {
+            const telegramId = parseInt(document.getElementById('code-telegram-id').value);
+
+            try {
+                const response = await fetch(`${API_BASE}/send-code`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ telegram_id: telegramId })
+                });
+                const result = await response.json();
+                showResponse('auth-response', result);
+
+                if (result.success) {
+                    alert('Код отправлен! Проверьте консоль сервера для получения кода.');
+                }
+            } catch (error) {
+                showResponse('auth-response', { error: error.toString() });
+            }
+        }
+
+        async function loginWithCode() {
+            const data = {
+                telegram_id: parseInt(document.getElementById('code-telegram-id').value),
+                code: document.getElementById('code').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/login-with-code`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                showResponse('auth-response', result);
+
+                if (result.success) {
+                    currentUser = {
+                        session_token: result.session_token,
+                        user_id: result.user_id,
+                        telegram_id: data.telegram_id
+                    };
+                    showChatPage();
+                }
+            } catch (error) {
+                showResponse('auth-response', { error: error.toString() });
+            }
+        }
+
+        function showChatPage() {
+            showPage('chat-page');
+            updateUserInfo();
+            loadChats();
+        }
+
+        function logout() {
+            currentUser = null;
+            currentChatId = null;
+            stopAutoRefresh();
+            showPage('auth-page');
+        }
+
+        // Управление интерфейсом чатов
+        function updateUserInfo() {
+            if (currentUser) {
+                document.getElementById('user-info').innerHTML = `
+                    <strong>Пользователь:</strong><br>
+                    ID: ${currentUser.user_id}<br>
+                    Telegram: ${currentUser.telegram_id}<br>
+                    Имя: ${currentUser.username || 'Не указано'}
+                `;
+            }
+        }
+
+        // Проверка существования пользователя
+        async function checkUserExists(userId) {
+            try {
+                const response = await fetch(`${API_BASE}/check-user/${userId}`);
+                const result = await response.json();
+                return result;
+            } catch (error) {
+                return { success: false, error: error.toString() };
+            }
+        }
+
+        // Создание чата
+        async function createChat() {
+            if (!currentUser) {
+                alert('Сначала войдите в систему');
+                return;
+            }
+
+            const chatName = document.getElementById('new-chat-name').value.trim();
+            const participantIdsInput = document.getElementById('participant-ids').value.trim();
+
+            if (!chatName) {
+                alert('Введите название чата');
+                return;
+            }
+
+            if (!participantIdsInput) {
+                alert('Введите ID участников');
+                return;
+            }
+
+            const participantIds = participantIdsInput
+                .split(',')
+                .map(id => parseInt(id.trim()))
+                .filter(id => id && id !== currentUser.user_id);
+
+            if (participantIds.length === 0) {
+                alert('Введите корректные ID участников');
+                return;
+            }
+
+            // Проверяем существование пользователей
+            const invalidUsers = [];
+            for (const userId of participantIds) {
+                const checkResult = await checkUserExists(userId);
+                if (!checkResult.success || !checkResult.exists) {
+                    invalidUsers.push(userId);
+                }
+            }
+
+            if (invalidUsers.length > 0) {
+                alert(`Пользователи с ID ${invalidUsers.join(', ')} не найдены в системе`);
+                return;
+            }
+
+            const data = {
+                name: chatName,
+                chat_type: 'private',
+                participant_ids: participantIds
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/chats?session_token=${currentUser.session_token}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    alert(`Чат "${chatName}" создан успешно! ID: ${result.chat_id}`);
+                    document.getElementById('new-chat-name').value = '';
+                    document.getElementById('participant-ids').value = '';
+                    await loadChats();
+                } else {
+                    alert('Ошибка создания чата: ' + result.message);
+                }
+
+            } catch (error) {
+                alert('Ошибка сети: ' + error.toString());
+            }
+        }
+
+        // Загрузка чатов
+        async function loadChats() {
+            if (!currentUser) {
+                console.log('Пользователь не авторизован');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/chats?session_token=${currentUser.session_token}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const chats = await response.json();
+
+                const chatList = document.getElementById('chat-list');
+                chatList.innerHTML = '';
+
+                if (chats.length === 0) {
+                    chatList.innerHTML = '<div style="padding: 20px; text-align: center; color: #6c757d;">У вас пока нет чатов</div>';
+                    return;
+                }
+
+                chats.forEach(chat => {
+                    const chatElement = document.createElement('div');
+                    chatElement.className = `chat-item ${chat.id === currentChatId ? 'active' : ''}`;
+                    chatElement.dataset.chatId = chat.id;
+                    chatElement.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <div style="flex: 1;">
+                                <strong>${chat.name}</strong>
+                                <div style="font-size: 0.8em; opacity: 0.7; margin-top: 4px;">
+                                    ${chat.last_message ?
+                                        chat.last_message.substring(0, 30) + (chat.last_message.length > 30 ? '...' : '') :
+                                        'Нет сообщений'
+                                    }
+                                </div>
+                            </div>
+                            ${chat.unread_count > 0 ?
+                                `<span style="background: #e74c3c; color: white; border-radius: 10px; padding: 2px 6px; font-size: 0.7em;">${chat.unread_count}</span>`
+                                : ''}
+                        </div>
+                        <div style="font-size: 0.7em; opacity: 0.6; margin-top: 5px;">
+                            ${new Date(chat.created_at).toLocaleDateString()}
+                        </div>
+                    `;
+                    chatElement.onclick = () => selectChat(chat.id, chat.name);
+                    chatList.appendChild(chatElement);
+                });
+
+            } catch (error) {
+                console.error('Ошибка загрузки чатов:', error);
+                const chatList = document.getElementById('chat-list');
+                chatList.innerHTML = `<div style="padding: 20px; text-align: center; color: #e74c3c;">
+                    Ошибка загрузки чатов: ${error.message}
+                </div>`;
+            }
+        }
+
+        // Выбор чата
+        async function selectChat(chatId, chatName) {
+            if (!currentUser) return;
+
+            currentChatId = chatId;
+
+            document.getElementById('chat-window').style.display = 'flex';
+            document.getElementById('no-chat-selected').style.display = 'none';
+
+            document.getElementById('current-chat-name').textContent = chatName;
+            document.getElementById('chat-info').textContent = `ID: ${chatId}`;
+
+            document.querySelectorAll('.chat-item').forEach(item => {
+                item.classList.remove('active');
+                if (parseInt(item.dataset.chatId) === chatId) {
+                    item.classList.add('active');
+                }
+            });
+
+            await loadMessages();
+            document.getElementById('new-message').focus();
+            startAutoRefresh();
+        }
+
+        // Загрузка сообщений
+        async function loadMessages() {
+            if (!currentUser || !currentChatId) return;
+
+            try {
+                const response = await fetch(
+                    `${API_BASE}/chats/${currentChatId}/messages-all?session_token=${currentUser.session_token}`
+                );
+                const result = await response.json();
+
+                const messagesContainer = document.getElementById('messages-container');
+
+                if (result.success && result.messages) {
+                    messagesContainer.innerHTML = '';
+
+                    result.messages.forEach(message => {
+                        const messageElement = document.createElement('div');
+                        messageElement.className = `message ${message.sender_id === currentUser.user_id ? 'own' : 'other'}`;
+                        messageElement.innerHTML = `
+                            <div class="message-sender">
+                                ${message.sender_name || `User ${message.sender_id}`}
+                                <span style="float: right; font-size: 0.7em;">
+                                    ${new Date(message.created_at).toLocaleTimeString()}
+                                </span>
+                            </div>
+                            <div class="message-content">${message.content}</div>
+                        `;
+                        messagesContainer.appendChild(messageElement);
+                    });
+
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                }
+
+            } catch (error) {
+                console.error('Ошибка загрузки сообщений:', error);
+            }
+        }
+
+        // Отправка сообщения
+        async function sendMessage() {
+            if (!currentUser) {
+                alert('Сначала войдите в систему');
+                return;
+            }
+
+            if (!currentChatId) {
+                alert('Выберите чат для отправки сообщения');
+                return;
+            }
+
+            const content = document.getElementById('new-message').value.trim();
+            if (!content) {
+                alert('Введите текст сообщения');
+                return;
+            }
+
+            const data = {
+                content: content,
+                message_type: 'text'
+            };
+
+            try {
+                const response = await fetch(
+                    `${API_BASE}/chats/${currentChatId}/messages?session_token=${currentUser.session_token}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    }
+                );
+                const result = await response.json();
+
+                if (result.success) {
+                    document.getElementById('new-message').value = '';
+                    await loadMessages();
+                    await loadChats();
+                } else {
+                    alert('Ошибка отправки: ' + result.message);
+                }
+
+            } catch (error) {
+                alert('Ошибка сети: ' + error.toString());
+            }
+        }
+
+        // Автообновление
+        function toggleAutoRefresh() {
+            autoRefreshEnabled = !autoRefreshEnabled;
+            const button = document.getElementById('auto-refresh-btn');
+
+            if (autoRefreshEnabled) {
+                button.innerHTML = '🔄 Авто: ВКЛ';
+                button.classList.remove('secondary');
+                startAutoRefresh();
+            } else {
+                button.innerHTML = '⏸️ Авто: ВЫКЛ';
+                button.classList.add('secondary');
+                stopAutoRefresh();
+            }
+        }
+
+        function startAutoRefresh() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            if (autoRefreshEnabled && currentChatId) {
+                refreshInterval = setInterval(() => {
+                    loadMessages();
+                    loadChats();
+                }, 3000);
+            }
+        }
+
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+
+        // Инициализация
+        showPage('auth-page');
+
+        // Обработка Enter для отправки
+        document.addEventListener('DOMContentLoaded', function() {
+            const messageInput = document.getElementById('new-message');
+            if (messageInput) {
+                messageInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                    }
+                });
+            }
+        });
+        // === TELEGRAM MINI APP INTEGRATION ===
+
+let tg = null;
+let user = null;
+
+// Инициализация Telegram Web App
+function initTelegramApp() {
+    if (typeof Telegram !== 'undefined') {
+        tg = Telegram.WebApp;
+
+        // Расширяем на весь экран
+        tg.expand();
+
+        // Получаем данные пользователя
+        user = tg.initDataUnsafe?.user;
+
+        if (user) {
+            console.log('Telegram User:', user);
+
+            // Автоматически заполняем Telegram ID
+            document.getElementById('reg-telegram-id').value = user.id;
+            document.getElementById('login-telegram-id').value = user.id;
+            document.getElementById('code-telegram-id').value = user.id;
+
+            // Показываем информацию о пользователе
+            showTelegramUserInfo(user);
+        }
+
+        // Меняем тему в зависимости от Telegram
+        applyTelegramTheme();
+
+        // Слушаем изменения темы
+        tg.onEvent('themeChanged', applyTelegramTheme);
+    }
+}
+
+// Показываем информацию о пользователе Telegram
+function showTelegramUserInfo(tgUser) {
+    const userInfo = `
+        🤖 <strong>Telegram Mini App</strong><br>
+        👤 ${tgUser.first_name}${tgUser.last_name ? ' ' + tgUser.last_name : ''}<br>
+        📱 ID: ${tgUser.id}<br>
+        ${tgUser.username ? `@${tgUser.username}<br>` : ''}
+    `;
+
+    // Добавляем информацию в интерфейс
+    const existingInfo = document.querySelector('.telegram-user-info');
+    if (!existingInfo) {
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'telegram-user-info';
+        infoDiv.style.cssText = `
+            background: #0088cc;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 12px;
+        `;
+        infoDiv.innerHTML = userInfo;
+
+        const authPage = document.querySelector('#auth-page .content');
+        if (authPage) {
+            authPage.insertBefore(infoDiv, authPage.firstChild);
+        }
+    }
+}
+
+// Применяем тему Telegram
+function applyTelegramTheme() {
+    if (!tg) return;
+
+    const themeParams = tg.themeParams;
+    document.documentElement.style.setProperty('--tg-bg-color', themeParams.bg_color || '#ffffff');
+    document.documentElement.style.setProperty('--tg-text-color', themeParams.text_color || '#000000');
+    document.documentElement.style.setProperty('--tg-button-color', themeParams.button_color || '#2481cc');
+    document.documentElement.style.setProperty('--tg-button-text-color', themeParams.button_text_color || '#ffffff');
+
+    // Применяем цвета к элементам
+    document.body.style.backgroundColor = themeParams.bg_color || '#ffffff';
+    document.body.style.color = themeParams.text_color || '#000000';
+}
+
+// Автоматический вход через Telegram
+async function autoLoginWithTelegram() {
+    if (!user) return;
+
+    try {
+        // Пробуем войти по Telegram ID (если пользователь уже зарегистрирован)
+        const response = await fetch(`${API_BASE}/check-telegram-id/${user.id}`);
+        const result = await response.json();
+
+        if (result.exists) {
+            // Показываем кнопку для быстрого входа
+            showQuickLoginOption();
+        }
+    } catch (error) {
+        console.log('Auto-login check failed:', error);
+    }
+}
+
+// Показываем опцию быстрого входа
+function showQuickLoginOption() {
+    const quickLoginHTML = `
+        <div class="quick-login" style="
+            background: var(--tg-button-color, #3498db);
+            color: var(--tg-button-text-color, white);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        ">
+            <p>👋 Привет! Нажми для быстрого входа:</p>
+            <button onclick="quickTelegramLogin()" style="
+                background: rgba(255,255,255,0.2);
+                border: 2px solid white;
+                color: white;
+                padding: 10px 20px;
+                border-radius: 20px;
+                margin: 5px;
+            ">
+                Войти как ${user.first_name}
+            </button>
+        </div>
+    `;
+
+    const existingQuickLogin = document.querySelector('.quick-login');
+    if (!existingQuickLogin) {
+        const authPage = document.querySelector('#auth-page .content');
+        if (authPage) {
+            authPage.insertAdjacentHTML('afterbegin', quickLoginHTML);
+        }
+    }
+}
+
+// Быстрый вход через Telegram
+async function quickTelegramLogin() {
+    if (!user) return;
+
+    // Показываем код входа в Telegram
+    tg.showPopup({
+        title: 'Вход через Telegram',
+        message: `Используйте ваш Telegram ID: ${user.id}\n\nДля входа запросите код через кнопку "Выслать код"`,
+        buttons: [{ type: 'ok' }]
+    });
+}
+
+// Инициализируем при загрузке
+document.addEventListener('DOMContentLoaded', function() {
+    initTelegramApp();
+
+    // Даем время на инициализацию Telegram
+    setTimeout(() => {
+        if (user) {
+            autoLoginWithTelegram();
+        }
+    }, 1000);
+});
+
+// === КОНЕЦ TELEGRAM INTEGRATION ===
+    </script>
+</body>
+</html>
